@@ -1,0 +1,92 @@
+:root{color-scheme:dark light;--bg:#0b1110;--card:#18211f;--line:#26322f;--text:#e6ecea;--soft:#a3b0ad;--accent:#8fdccb;--on-accent:#06201a;--warn:#3b2a16;--serif:"Noto Serif",ui-serif,Georgia,serif;
+ /* The phone takes what the topics and the words leave of the screen. */
+ --words:112px;--h:min(calc(100svh - 84px - var(--words) - env(safe-area-inset-bottom)),calc(74vw*20/9))}
+@media (prefers-color-scheme:light){:root{--bg:#f8faf9;--card:#e8efec;--line:#d6dfdc;--text:#16201e;--soft:#53625e;--accent:#0b6b5a;--on-accent:#fff;--warn:#fbe8cc}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior-x:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent);text-underline-offset:3px}
+b{font-weight:600}p,h1,h2{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+
+/* Topics */
+#nav{display:flex;gap:2px;height:60px;align-items:center;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+#nav h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.topic{flex:none;height:44px;padding:0 13px;border-radius:22px;color:var(--soft);white-space:nowrap}
+.topic[aria-expanded=true]{background:var(--card);color:var(--accent)}
+.moves{display:none}
+#bars{display:flex;justify-content:center;gap:5px;height:4px;margin-bottom:20px}
+#bars i{width:26px;border-radius:2px;background:var(--line);overflow:hidden}
+#bars i::after{content:"";display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(var(--p,0))}
+#bars .seen{--p:1}
+
+/* Cards */
+#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+section{display:contents}
+figure{position:relative;flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center}
+figcaption{width:100%;height:var(--words);padding:16px 92px 0 24px;color:var(--soft);text-wrap:pretty}
+figcaption b,.moves b{display:block;color:var(--text)}
+.phone{position:relative;height:var(--h);aspect-ratio:9/20;overflow:hidden;border-radius:28px;background:#0b1110;box-shadow:0 0 0 1px var(--line)}
+.phone>img,.phone>video{display:block;width:100%;height:100%;object-fit:cover}
+#next{position:fixed;right:20px;bottom:calc(var(--words) - 74px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+#next svg{display:block;width:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#next[hidden]{display:none}
+.play{position:absolute;inset:0;border-radius:28px}
+.play::before{content:"";position:absolute;inset:0;margin:auto;width:60px;height:60px;border-radius:50%;background:#000b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/32px no-repeat;opacity:0;transition:opacity .15s}
+.held .play::before{opacity:1}
+
+/* The phone to try. The status bar and the Dock stay still, as in the app; only what is between them moves. */
+.try{user-select:none;-webkit-user-select:none}
+.view{position:absolute;inset:6.3% 0 17.4%;overflow:hidden}
+.floors,.floor{position:absolute;inset:0;transition:transform .42s cubic-bezier(.2,.9,.25,1)}
+.floor:nth-child(2){top:100%;bottom:-100%}.floor:nth-child(3){top:200%;bottom:-200%}
+.floor img{position:absolute;top:0;width:100%;height:100%;object-fit:cover;object-position:0 26.6%}.floor img+img{left:100%}
+.drag .floors,.drag .floor{transition:none}
+.status,.dock{position:absolute;left:0;right:0;overflow:hidden}
+.status{top:0;height:6.3%}.status img{width:100%}
+.dock{bottom:0;height:17.4%;touch-action:none;cursor:grab}
+.dock img{position:absolute;bottom:0;width:100%;transition:opacity .3s;pointer-events:none}
+.try[data-floor="0"] .dock img+img{opacity:0}
+.finger{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#c98a5b;border:2px solid #fff;opacity:0;pointer-events:none}
+/* The first phone moves over to make room for its map. */
+#dock .phone{left:-26px}
+.map{position:absolute;left:calc(50% + var(--h)*.225 - 18px);top:calc(var(--h)*.3);font-size:11px;color:var(--soft)}
+.map div{display:flex;gap:4px;margin:4px 0}.map p+div{margin-top:3px}.map p:not(:first-child){margin-top:10px}
+.map i{width:16px;height:30px;border-radius:4px;background:var(--line)}.map .here{background:var(--accent)}
+.enter .finger{left:92.5%;top:93.4%;animation:enter 2.6s ease-in-out infinite}
+@keyframes enter{0%,15%{opacity:0;transform:none}30%{opacity:.95;transform:none}60%{opacity:.95;transform:translateY(-40px)}75%,100%{opacity:0;transform:translateY(-40px)}}
+
+.get{height:calc(var(--h) + var(--words));width:min(100%,460px);padding:4px 24px;overflow:auto;color:var(--soft)}
+.get b,.get h2{color:var(--text)}
+.get h2{font:500 21px/1.25 var(--serif);margin:0 0 6px}.get p+h2{margin-top:24px}
+.get>a{display:block;margin:28px 0 16px;padding:15px;border-radius:28px;background:var(--accent);color:var(--on-accent);font-weight:600;text-align:center;text-decoration:none}
+.get p+p{margin-top:12px}
+.get .warn{padding:12px 14px;border-radius:14px;background:var(--warn);color:var(--text)}
+#install figcaption{display:none}
+
+/* Wide, or a phone on its side: the words move into the list, beside the phone. */
+@media (min-width:860px),(orientation:landscape) and (max-height:560px){
+ :root{--h:min(calc(100svh - 64px),820px)}
+ body{display:grid;grid-template:100svh/minmax(270px,440px) minmax(0,560px);justify-content:center;gap:40px;height:100svh;align-items:center;padding:0 32px}
+ #nav{display:block;height:auto;max-height:100svh;padding:24px 0;overflow-y:auto}
+ #nav h1{position:static;width:auto;height:auto;clip-path:none;margin:0 0 20px 16px;font:500 17px/1.3 var(--serif);color:var(--soft)}#nav h1 i{color:var(--accent)}
+ .topic{display:block;width:100%;height:auto;padding:7px 16px;border-radius:14px;font:500 25px/1.3 var(--serif);color:var(--soft)}
+ .topic:hover{color:var(--text)}.topic[aria-expanded=true]{background:none;color:var(--text)}
+ .topic[aria-expanded=true]+.moves{display:block;margin:2px 0 14px}
+ .moves button{display:block;width:100%;padding:9px 16px;border-radius:14px;color:var(--soft)}
+ .moves button:hover b{color:var(--accent)}.moves [aria-current]{background:var(--card)}
+ .moves button:not([aria-current]) span{display:none}
+ figure{justify-content:center}
+ #bars,#next,figcaption{display:none}
+ .play,.phone{border-radius:34px}
+ #dock .phone{left:0}
+ .map{font-size:13px;left:calc(50% + var(--h)*.225 + 20px)}.map i{width:22px;height:42px;border-radius:5px}
+ .get{height:auto;max-height:100svh;margin:auto}
+}
+@media (orientation:landscape) and (max-height:560px){
+ :root{--h:calc(100svh - 24px)}
+ body{gap:16px;padding:0 16px}
+ .topic{padding:4px 16px;font-size:18px}.moves button{padding:5px 16px}#nav{padding:12px 0}#nav h1{display:none}
+}
+@media (prefers-reduced-motion:reduce){.floors,.floor,.dock img{transition:none}.enter .finger{animation:none;opacity:.95}}
