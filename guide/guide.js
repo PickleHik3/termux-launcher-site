@@ -1,10 +1,17 @@
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const track = $("#track"), cards = $$("figure"), topics = $$("section"), nav = $("#nav"), bars = $("#bars"), next = $("#next");
-let at = -1;
+let at = -1, goal = null, drag = null, pressed = false, moved = false;
 
 // One card shows at a time. The address names it, so a link can point at one move.
-const go = i => { i = Math.max(0, Math.min(cards.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: still || Math.abs(i - at) > 1 ? "instant" : "smooth" }); };
+// It counts as shown from the start of its way there, so quick moves in a row all count.
+const left = i => cards[i].offsetLeft - cards[0].offsetLeft;
+const go = (i, cut) => {
+  goal = i = Math.max(0, Math.min(cards.length - 1, i));
+  track.scrollTo({ left: left(i), behavior: cut || still || Math.abs(i - at) > 1 ? "instant" : "smooth" });
+  show(i); settle();
+};
+const settle = () => { if (goal !== null && Math.abs(track.scrollLeft - left(goal)) < 2) { goal = null; track.style.scrollSnapType = ""; } };
 const lists = topics.map(s => {
   const t = document.createElement("button"), m = document.createElement("div"), mine = $$("figure", s);
   t.className = "topic"; t.textContent = s.dataset.name; t.onclick = () => go(cards.indexOf(mine[0])); m.className = "moves";
@@ -15,7 +22,7 @@ const show = i => {
   if (i === at) return;
   const old = cards[at], card = cards[i], { t, m, mine } = lists.find(l => l.mine.includes(card)); at = i;
   if (old) { const v = $("video", old); if (v) { v.pause(); v.ontimeupdate = null; } old.classList.remove("held"); }
-  const v = $("video", card); if (v) { v.currentTime = 0; still ? card.classList.add("held") : v.play().catch(() => card.classList.add("held")); }
+  const v = $("video", card); if (v) { v.currentTime = 0; still ? card.classList.add("held") : v.play().catch(e => { if (e.name !== "AbortError" && cards[at] === card) card.classList.add("held"); }); }
   lists.forEach(l => { l.t.setAttribute("aria-expanded", l.t === t); $$("button", l.m).forEach(b => b.removeAttribute("aria-current")); });
   m.children[mine.indexOf(card)].setAttribute("aria-current", "true");
   if (nav.scrollHeight > nav.clientHeight + 1) { const b = m.children[mine.indexOf(card)]; nav.scrollTo({ top: b.offsetTop - nav.offsetTop - nav.clientHeight / 2, behavior: still ? "auto" : "smooth" }); }
@@ -29,10 +36,47 @@ const show = i => {
 $$("video").forEach(v => {
   const f = v.closest("figure"), b = document.createElement("button");
   v.muted = v.loop = v.playsInline = true; v.preload = "none"; b.className = "play"; b.setAttribute("aria-label", "Play or stop: " + $("figcaption b", f).textContent); v.after(b);
-  b.onclick = () => { f.classList.toggle("held", !v.paused); v.paused ? v.play() : v.pause(); };
+  // A finger held down stops the clip until it lifts.
+  let wait = 0;
+  b.onpointerdown = e => { if (e.button || v.paused) return; wait = setTimeout(() => { pressed = true; v.pause(); }, 250); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => { clearTimeout(wait); if (pressed && v.paused && cards[at] === f) v.play(); };
 });
-track.addEventListener("scroll", () => show(Math.round(track.scrollLeft / track.clientWidth)), { passive: true });
-addEventListener("resize", () => track.scrollTo({ left: at * track.clientWidth, behavior: "instant" }));
+// A finger or a mouse pulls the cards along, and any clear pull goes on by one. Left to the browser, some swipes slid back.
+track.addEventListener("pointerdown", e => {
+  if (!e.isPrimary) { if (drag && moved) go(drag.card); drag = null; return; }
+  pressed = moved = false;
+  if (e.button || e.target.closest(".dock") || (e.pointerType === "mouse" && e.target.closest("figcaption, .get"))) return;
+  drag = { x: e.clientX, from: track.scrollLeft, card: at };
+}, true);
+track.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (!moved) { if (Math.abs(dx) < 10) return; moved = true; goal = null; track.style.scrollSnapType = "none"; track.setPointerCapture(e.pointerId); }
+  track.scrollLeft = drag.from - dx;
+});
+const drop = e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, { card } = drag; drag = null;
+  if (moved) go(e.type === "pointerup" && Math.abs(dx) > 30 ? card - Math.sign(dx) : card);
+};
+track.addEventListener("pointerup", drop); track.addEventListener("pointercancel", drop);
+// Else Firefox takes over a pull that starts while the last card is still moving.
+track.addEventListener("touchmove", e => { if (drag && moved && e.cancelable) e.preventDefault(); }, { passive: false });
+track.ondragstart = e => e.preventDefault();
+
+// As in stories: a tap shows the next card, a tap on the left third the one before. A stopped clip plays first, and the keyboard plays or stops it.
+track.onclick = e => {
+  if (e.target.closest("figcaption, .dock, .get")) return;
+  const card = cards[at], v = $("video", card), key = !e.detail;
+  if (!key && (pressed || moved)) return;
+  if (v && (key || v.paused)) { card.classList.toggle("held", !v.paused); v.paused ? v.play() : v.pause(); return; }
+  document.activeElement.blur();
+  go(at + (at && e.clientX - track.getBoundingClientRect().left < track.clientWidth / 3 ? -1 : 1), true);
+};
+// A trackpad still scrolls by itself.
+track.addEventListener("wheel", () => { goal = null; track.style.scrollSnapType = ""; }, { passive: true });
+track.addEventListener("scroll", () => goal === null ? show(Math.round(track.scrollLeft / track.clientWidth)) : settle(), { passive: true });
+addEventListener("resize", () => go(at, true));
 addEventListener("hashchange", () => { const i = cards.findIndex(c => c.id === location.hash.slice(1)); if (i >= 0) go(i); });
 addEventListener("keydown", e => { if (e.target.closest(".try")) return; const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } });
 next.onclick = () => go(at + 1);
@@ -75,6 +119,4 @@ next.onclick = () => go(at + 1);
   if (!still) addEventListener("card", e => { if (demo === -1) return; clearTimeout(demo); if (e.detail === "dock") demo = setTimeout(swipe, 900); });
 }
 
-const first = Math.max(0, cards.findIndex(c => c.id === location.hash.slice(1)));
-if (first) track.scrollTo({ left: first * track.clientWidth, behavior: "instant" });
-show(first);
+go(cards.findIndex(c => c.id === location.hash.slice(1)), true);

@@ -24,7 +24,8 @@ b{font-weight:600}p,h1,h2{margin:0}
 /* Cards */
 #track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 section{display:contents}
-figure{position:relative;flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center}
+figure{position:relative;flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;cursor:pointer;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+figcaption,.get{cursor:auto;user-select:text;-webkit-user-select:text}
 figcaption{width:100%;height:var(--words);padding:16px 92px 0 24px;color:var(--soft);text-wrap:pretty}
 figcaption b,.moves b{display:block;color:var(--text)}
 .phone{position:relative;height:var(--h);aspect-ratio:9/20;overflow:hidden;border-radius:28px;background:#0b1110;box-shadow:0 0 0 1px var(--line)}
